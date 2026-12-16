@@ -1,0 +1,49 @@
+# Publicar somente capturas numeradas e badges
+/images/*
+!/images/[0-9][0-9]-*.png
+!/images/badges/
+/images/badges/*
+!/images/badges/*.svg
+
+# Evidências privadas e arquivos importados
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+capturas-originais/
+evidencias-privadas/
+*.log
+*.pcap
+*.pcapng
+
+# Credenciais e listas locais
+.env
+.env.*
+*.pem
+*.key
+*credenciais*
+*passwords*
+*senhas*
+*wordlist*
+*users.txt
+*pass.txt
+
+# Arquivos de máquinas virtuais
+*.ova
+*.ovf
+*.vbox*
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.iso
+Snapshots/
+
+# Arquivos do sistema e do editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~
