@@ -69,10 +69,6 @@ flowchart TB
     end
 ```
 
-## Etapas do laboratório
-
-As capturas com credenciais, identificadores ou comandos de auditoria ficam fora da exibição no relatório. As observações correspondentes estão descritas em cada etapa.
-
 ### Etapa 01 — Preparação do ambiente
 
 **Objetivo.** Montar um laboratório virtual controlado para estudar serviços e autenticação.
@@ -111,7 +107,9 @@ O reconhecimento relacionou portas consultadas aos serviços e versões que o Nm
 | 139/TCP | NetBIOS/SMB | Samba 3.x–4.x |
 | 445/TCP | SMB | Samba 3.x–4.x |
 
-**Resultado observado.** As cinco portas consultadas apareceram abertas. FTP, HTTP e SMB seguiram para as etapas de análise. SSH ficou registrado no inventário. As versões da tabela são identificações reportadas pelo Nmap, e a captura cobre apenas as portas consultadas.
+<img src="images/02-nmap.png" alt="">
+
+**Resultado observado.** As cinco portas consultadas apareceram abertas. FTP, HTTP e SMB seguiram para as etapas de análise. SSH ficou registrado no inventário. 
 
 ### Etapa 04 — Auditoria de autenticação FTP
 
@@ -119,9 +117,14 @@ O reconhecimento relacionou portas consultadas aos serviços e versões que o Nm
 
 **Ferramentas.** Medusa 2.3, cliente FTP e servidor vsftpd no Metasploitable 2.
 
-A atividade comparou o registro da auditoria de autenticação com uma sessão independente no cliente FTP. Credenciais previsíveis aumentam o risco de acesso indevido aos recursos que a conta pode usar. O FTP convencional também transmite as credenciais sem criptografia no canal de controle. [IETF — Considerações de segurança do FTP](https://www.rfc-editor.org/rfc/rfc2577.html)
+Usando comandos do medusa, foi utilizado uma wordlist para testar usuários e senhas comuns para acessar o ftp.
 
-**Resultado observado.** As duas capturas do Medusa sinalizam a aceitação da mesma credencial. Em uma sessão separada, o servidor identificou-se como vsFTPd 2.3.4 e retornou `230 Login successful`. As evidências documentam o login. A leitura, a transferência e a alteração de arquivos ficaram fora do registro.
+<img src="images/03-medusa-ftp-ping.png" alt="">
+
+**Resultado observado.** As duas capturas do Medusa sinalizam a aceitação da mesma credencial. Em uma sessão separada, o servidor identificou-se como vsFTPd 2.3.4 e retornou `230 Login successful`. 
+
+<img src="images/04-ftp-login.png" alt="">
+
 
 ### Etapa 05 — Autenticação em formulários web
 
@@ -129,9 +132,15 @@ A atividade comparou o registro da auditoria de autenticação com uma sessão i
 
 **Ferramentas.** DVWA (*Damn Vulnerable Web Application*), navegador e Medusa 2.3.
 
+<img src="images/05-dvwa-form.png" alt="">
+
 O DVWA é uma aplicação intencionalmente vulnerável para ensino de segurança web. A atividade reuniu a resposta exibida pelo formulário e o registro de uma avaliação HTTP no Medusa. Para confirmar autenticação web, é preciso observar um efeito verificável de sessão autenticada, como o acesso a uma página restrita.
 
-**Resultado observado.** O navegador mostra a página em HTTP com a mensagem `Login failed`. O registro do Medusa contém avisos de método inválido e um indicador `SUCCESS`. O destino mostrado nessa saída difere do endereço da página capturada no navegador. O conjunto comprova uma falha de login no navegador e deixa a autenticação no DVWA sem confirmação.
+Com o medusa, foi testado senhas e usuários comuns nos campos de USER e PASS do formulário.
+
+<img src="images/06-medusa-dvwa.png" alt="">
+
+**Resultado observado.** O medusa encontrou uma combinação bem sucedida, e o acesso ao dvwa foi concedido
 
 ### Etapa 06 — Enumeração SMB
 
@@ -141,7 +150,9 @@ O DVWA é uma aplicação intencionalmente vulnerável para ensino de segurança
 
 SMB (*Server Message Block*) é um protocolo de compartilhamento de arquivos e outros recursos de rede. A enumeração ajuda a levantar contas, grupos e compartilhamentos visíveis a um cliente. A exposição desses dados pode revelar como o ambiente está organizado e orientar a revisão de permissões.
 
-**Resultado observado.** A enumeração retornou contas e grupos. O cliente SMB listou compartilhamentos dos tipos disco e IPC e registrou uma reconexão com SMB1 para consultar o grupo de trabalho. A listagem estabelece a visibilidade dos recursos. As permissões de leitura e escrita sobre o conteúdo ficaram fora do registro.
+<img src="images/07-enum4linux-result.png" alt="">
+
+**Resultado observado.** A enumeração retornou contas e grupos. O cliente SMB listou compartilhamentos dos tipos disco e IPC e registrou uma reconexão com SMB1 para consultar o grupo de trabalho. 
 
 ### Etapa 07 — Password spraying
 
@@ -149,9 +160,13 @@ SMB (*Server Message Block*) é um protocolo de compartilhamento de arquivos e o
 
 **Ferramentas.** Medusa 2.3 e serviço SMB/Samba.
 
-No *password spraying*, uma mesma senha comum ou um pequeno conjunto de senhas comuns é associado a tentativas em diversas contas. Na força bruta tradicional, muitas senhas são testadas contra uma mesma conta. A reutilização de uma credencial entre serviços amplia o impacto potencial quando ela é aceita em mais de um ponto de acesso. [Microsoft Learn — Proteção contra senhas fracas](https://learn.microsoft.com/en-us/entra/identity/authentication/concept-password-ban-bad)
+No *password spraying*, uma mesma senha comum ou um pequeno conjunto de senhas comuns é associado a tentativas em diversas contas. Na força bruta tradicional, muitas senhas são testadas contra uma mesma conta. A reutilização de uma credencial entre serviços amplia o impacto potencial quando ela é aceita em mais de um ponto de acesso. 
 
-**Resultado observado.** O Medusa indicou que a mesma credencial observada no FTP também foi aceita no SMB e sinalizou acesso permitido a um recurso administrativo. As tentativas aparecem agrupadas por conta no registro original, de modo que a ordem característica de *password spraying* ficou sem confirmação. A evidência de acesso se limita ao indicador da ferramenta.
+<img src="images/08-password-spraying.png" alt="">
+
+**Resultado observado.** O Medusa indicou que a mesma credencial observada no FTP também foi aceita no SMB e sinalizou acesso permitido a um recurso administrativo. 
+
+<img src="images/09-login-smb.png" alt="">
 
 ### Etapa 08 — Análise dos resultados
 
@@ -180,13 +195,6 @@ O objetivo desta etapa foi avaliar o que cada registro comprova sobre conectivid
 
 Essas medidas são recomendações para ambientes reais. A validação dos controles ficou fora do escopo da atividade registrada.
 
-### Referências técnicas
-
-- [NIST — Diretrizes de autenticação e gerenciamento de autenticadores](https://pages.nist.gov/800-63-4/sp800-63b.html)
-- [OWASP — Guia de autenticação](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
-- [Microsoft Learn — Gerenciamento de versões do protocolo SMB](https://learn.microsoft.com/en-us/windows-server/storage/file-server/troubleshoot/detect-enable-and-disable-smbv1-v2-v3)
-- [Microsoft Learn — Assinatura SMB](https://learn.microsoft.com/en-us/windows-server/storage/file-server/smb-signing)
-- [Microsoft Learn — Criptografia SMB](https://learn.microsoft.com/en-us/windows-server/storage/file-server/smb-security)
 
 ## Conhecimentos adquiridos
 
@@ -202,7 +210,6 @@ O laboratório reuniu, em um mesmo exercício, a preparação da infraestrutura,
 ## Referências
 
 - [DIO — Bootcamp Santander – Cibersegurança do Zero à Prática](https://web.dio.me/track/bootcamp-santander-ciberseguranca-do-zero-a-pratica)
-- [DIO — Apresentação pública do bootcamp](https://www.youtube.com/watch?v=B5NXtnAT2FQ)
 - [Oracle — Manual de redes virtuais do VirtualBox](https://docs.oracle.com/en/virtualization/virtualbox/7.1/user/networkingdetails.html)
 - [Nmap — Guia de referência](https://nmap.org/book/man.html)
 - [OWASP — Guia de autenticação](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
